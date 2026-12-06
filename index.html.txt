@@ -1,0 +1,142 @@
+Ecco il file completo, pronto per GitHub. Salvalo come index.html (non http://catalogo.html).
+
+Poi su GitHub carichi 2 file:
+index.html → questo qui sotto
+sfondo.jpg → la foto della tua barberia
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barber Wolf - Catalogo</title>
+<style>
+*{box-sizing:border-box}
+body{
+ font-family:Arial,sans-serif; color:#fff; margin:0; padding:16px; padding-bottom:120px;
+ background:#000 url('sfondo.jpg') no-repeat center center fixed;
+ background-size:cover;
+}
+body::before{
+ content:""; position:fixed; inset:0;
+ background: rgba(0,0,0,.18);
+ backdrop-filter: blur(2px);
+ z-index:-1;
+}
+h1{text-align:center;color:#;margin:10px 0 4px;text-shadow:0 0 20px rgba(212,175,55,.8);font-size:34px;letter-spacing:2px}
+.sub{text-align:center;color:#fff;margin:0 0 16px;text-shadow:0 2px 8px #000}
+.top{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
+.top button{padding:10px 16px;border-radius:999px;border:none;font-weight:bold;cursor:pointer}
+#btnAdmin{background:#;color:#111} #btnCliente{background:#fff;color:#111}
+.card{background:rgba(255,255,255,.95);color:#111;border-radius:16px;padding:12px;margin-bottom:14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.3)}
+.card.esaurito{opacity:.55;filter:grayscale(1)}
+.card img{width:90px;height:90px;object-fit:cover;border-radius:12px;background:#eee}
+.info{flex:1}.info h3{margin:0;font-size:16px}.info p{margin:4px 0;color:#666;font-size:13px}
+.price{font-weight:bold;color:#;font-size:18px}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:bold;margin-top:4px}
+.ok{background:#;color:#}.no{background:#;color:#c00}
+.qty{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.qty button{width:32px;height:32px;border-radius:50%;border:1px solid #ddd;background:#;font-size:18px}
+.qty button:disabled{opacity:.4}
+.qty span{font-weight:bold;min-width:20px;text-align:center}
+.ordina{width:auto!important;padding:0 12px!important;border-radius:20px!important;background:#25D366!important;color:#fff!important;border:none!important}
+.ordina:disabled{background:#999!important}
+#send{position:fixed;bottom:16px;left:16px;right:16px;background:#25D366;color:#fff;border:none;padding:16px;border-radius:999px;font-size:17px;font-weight:bold;z-index:10;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+#total{text-align:center;margin:20px 0;font-size:18px;font-weight:bold;text-shadow:0 2px 8px #000}
+#admin{display:none;background:rgba(255,255,255,.97);color:#111;border-radius:16px;padding:16px}
+#admin input,#admin select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;font-size:15px}
+#admin button{width:100%;padding:14px;border:none;border-radius:12px;font-weight:bold;margin-top:8px;cursor:pointer}
+.btnAdd{background:#}.btnSave{background:#111;color:#fff}.btnCancel{background:#eee!important;color:#111!important}
+.adminItem{display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:12px;padding:8px;margin-top:8px}
+.adminItem img{width:50px;height:50px;object-fit:cover;border-radius:8px}
+.adminItem b{flex:1;font-size:14px}
+.mini{width:auto!important;padding:8px 10px!important;font-size:13px!important}
+.edit{background:#!important}.del{background:#!important;color:#fff!important}.toggle{background:#111!important;color:#fff!important}
+</style>
+</head>
+<body>
+<h1>BARBER WOLF</h1>
+<p class="sub">Scegli i prodotti e invia l'ordine su WhatsApp</p>
+<div class="top"><button id="btnAdmin" onclick="mostraAdmin()">⚙️ Pannello Admin</button><button id="btnCliente" onclick="mostraCliente()">👀 Vista Cliente</button></div>
+<div id="admin">
+<h2 id="titoloForm" style="margin:0">Aggiungi Prodotto</h2>
+<input id="aNome" placeholder="Nome prodotto">
+<input id="aDesc" placeholder="Descrizione">
+<input id="aPrezzo" type="number" placeholder="Prezzo - es. 10">
+<select id="aDisp"><option value="1">✅ Disponibile</option><option value="0">❌ Esaurito</option></select>
+<input id="aImg" placeholder="Link foto">
+<input type="file" id="aFile" accept="image/*">
+<button class="btnAdd" id="btnSalva" onclick="salvaProdotto()">➕ Aggiungi Prodotto</button>
+<button class="btnCancel" id="btnAnnulla" onclick="annullaModifica()" style="display:none">Annulla modifica</button>
+<button class="btnSave" onclick="ripristina()">↩️ Ripristina catalogo originale (11 prodotti)</button>
+<h3>I tuoi prodotti:</h3><div id="listaAdmin"></div>
+<p style="font-size:12px;color:#888">Password admin: <b>wolf123</b> - WhatsApp: 348 262 5561</p>
+</div>
+<div id="vistaCliente"><div id="catalogo"></div><div id="total">Totale: 0€</div></div>
+<button id="send" onclick="invia()">📲 Invia ordine su WhatsApp</button>
+<script>
+const PASSWORD="wolf123"; const NUMERO="393482625561";
+const DEFAULT=[
+{id:"viola",nome:"Shave Factory - Viola",desc:"Cera / Pomade - Tenuta forte",prezzo:10,img:"",disp:1},
+{id:"rossa",nome:"Shave Factory - Rossa",desc:"Cera / Pomade - Tenuta forte",prezzo:10,img:"",disp:1},
+{id:"gialla",nome:"Shave Factory - Gialla",desc:"Cera / Pomade - Tenuta forte",prezzo:10,img:"",disp:1},
+{id:"verde",nome:"Shave Factory - Verde Acqua",desc:"Cera / Pomade - Tenuta forte",prezzo:10,img:"",disp:1},
+{id:"barberwolf",nome:"BarberWolf - Cera Per Capelli",desc:"La nostra cera ufficiale",prezzo:10,img:"",disp:1},
+{id:"invidia",nome:"Invidia - Gel Cement 21",desc:"Gel effetto cemento",prezzo:12,img:"",disp:1},
+{id:"evin",nome:"Evin Gold - Lacca Extra Forte",desc:"Con Olio di Argan",prezzo:10,img:"",disp:1},
+{id:"blitz",nome:"Blitz Hair Splash 330ml",desc:"Spray fissante leggero",prezzo:10,img:"",disp:1},
+{id:"pettine",nome:"Pettine Professionale Nero",desc:"Per definizione e styling",prezzo:6,img:"",disp:1},
+{id:"spazzola",nome:"Spazzola Kappa - Tonda",desc:"Per piega e volume",prezzo:5,img:"",disp:1},
+{id:"coda",nome:"Kappa X - Pettine a Coda",desc:"Denti larghi - Professionale",prezzo:5,img:"",disp:1},
+];
+let prodotti=JSON.parse(localStorage.getItem('bw_prodotti')||'null')||JSON.parse(JSON.stringify(DEFAULT));
+prodotti.forEach(p=>{if(p.disp===undefined)p.disp=1});
+let qty={}; prodotti.forEach(p=>qty[p.id]=0);
+let fotoTemp=""; let idModifica=null;
+document.getElementById('aFile').addEventListener('change',e=>{let r=new FileReader();r.onload=()=>fotoTemp=r.result;r.readAsDataURL(e.target.files[0]);});
+function salva(){localStorage.setItem('bw_prodotti',JSON.stringify(prodotti));}
+function render(){
+ document.getElementById('catalogo').innerHTML=prodotti.map(p=>`
+ <div class="card ${p.disp?'':'esaurito'}">
+ <img src="${p.img||'https://via.placeholder.com/90?text=BARBER+WOLF'}">
+ <div class="info"><h3>${p.nome}</h3><p>${p.desc}</p><div class="price">${p.prezzo}€</div>
+ <span class="badge ${p.disp?'ok':'no'}">${p.disp?'✅ Disponibile':'❌ Esaurito'}</span>
+ <div class="qty"><button onclick="cambia('${p.id}',-1)" ${p.disp?'':'disabled'}>-</button><span>${qty[p.id]||0}</span><button onclick="cambia('${p.id}',1)" ${p.disp?'':'disabled'}>+</button><button class="ordina" onclick="ordinaSingolo('${p.id}')" ${p.disp?'':'disabled'}>${p.disp?'Ordina':'Esaurito'}</button></div></div>
+ </div>`).join('');
+ document.getElementById('listaAdmin').innerHTML=prodotti.map(p=>`
+ <div class="adminItem"><img src="${p.img||'https://via.placeholder.com/50'}"><b>${p.nome}<br><span style="color:#888;font-weight:normal">${p.prezzo}€ - ${p.disp?'✅ Disponibile':'❌ Esaurito'}</span></b>
+ <button class="mini edit" onclick="modifica('${p.id}')">✏️ Modifica</button>
+ <button class="mini toggle" onclick="toggleDisp('${p.id}')">${p.disp?'❌ Esaurito':'✅ Disponibile'}</button>
+ <button class="mini del" onclick="elimina('${p.id}')">🗑️</button></div>`).join('');
+ renderTotale();
+}
+function cambia(id,d){let p=prodotti.find(x=>x.id===id);if(!p.disp)return;qty[id]=Math.max(0,(qty[id]||0)+d);render();}
+function renderTotale(){let tot=prodotti.reduce((s,p)=>s+p.prezzo*(qty[p.id]||0),0);document.getElementById('total').innerText='Totale: '+tot+'€';}
+function ordinaSingolo(id){let p=prodotti.find(x=>x.id===id);if(!p.disp){alert('Prodotto esaurito');return;}window.open(`https://wa.me/${NUMERO}?text=${encodeURIComponent(`Ciao Barber Wolf! Voglio ordinare:\n- ${p.nome} - ${p.prezzo}€`)}`,'_blank');}
+function invia(){let s=prodotti.filter(p=>qty[p.id]>0&&p.disp);if(!s.length){alert('Scegli almeno 1 prodotto disponibile');return;}let msg='Ciao Barber Wolf! Voglio ordinare:\n'+s.map(p=>`- ${qty[p.id]}x ${p.nome} - ${qty[p.id]*p.prezzo}€`).join('\n');let tot=s.reduce((a,p)=>a+p.prezzo*qty[p.id],0);msg+=`\n\nTotale: ${tot}€`;window.open(`https://wa.me/${NUMERO}?text=${encodeURIComponent(msg)}`,'_blank');}
+function mostraAdmin(){let pw=prompt('Password Admin:');if(pw!==PASSWORD){alert('Password sbagliata');return;}document.getElementById('admin').style.display='block';document.getElementById('vistaCliente').style.display='none';document.getElementById('send').style.display='none';}
+function mostraCliente(){document.getElementById('admin').style.display='none';document.getElementById('vistaCliente').style.display='block';document.getElementById('send').style.display='block';}
+function salvaProdotto(){
+ let nome=document.getElementById('aNome').value.trim();let desc=document.getElementById('aDesc').value.trim();let prezzo=parseFloat(document.getElementById('aPrezzo').value);let disp=parseInt(document.getElementById('aDisp').value);let img=document.getElementById('aImg').value.trim()||fotoTemp;
+ if(!nome||!prezzo){alert('Metti nome e prezzo');return;}
+ if(idModifica){let p=prodotti.find(x=>x.id===idModifica);p.nome=nome;p.desc=desc;p.prezzo=prezzo;p.disp=disp;if(img)p.img=img;alert('Prodotto modificato!');}
+ else{let nid='p'+Date.now();prodotti.push({id:nid,nome,desc,prezzo,img,disp});qty[nid]=0;alert('Prodotto aggiunto!');}
+ salva();render();annullaModifica();
+}
+function modifica(id){let p=prodotti.find(x=>x.id===id);idModifica=id;document.getElementById('titoloForm').innerText='Modifica: '+p.nome;document.getElementById('aNome').value=p.nome;document.getElementById('aDesc').value=p.desc;document.getElementById('aPrezzo').value=p.prezzo;document.getElementById('aDisp').value=p.disp;document.getElementById('aImg').value=p.img;document.getElementById('btnSalva').innerText='💾 Salva Modifica';document.getElementById('btnAnnulla').style.display='block';window.scrollTo(0,0);}
+function annullaModifica(){idModifica=null;document.getElementById('titoloForm').innerText='Aggiungi Prodotto';document.getElementById('aNome').value='';document.getElementById('aDesc').value='';document.getElementById('aPrezzo').value='';document.getElementById('aDisp').value='1';document.getElementById('aImg').value='';fotoTemp='';document.getElementById('btnSalva').innerText='➕ Aggiungi Prodotto';document.getElementById('btnAnnulla').style.display='none';}
+function toggleDisp(id){let p=prodotti.find(x=>x.id===id);p.disp=p.disp?0:1;salva();render();}
+function elimina(id){if(!confirm('Eliminare questo prodotto?'))return;prodotti=prodotti.filter(p=>p.id!==id);salva();render();}
+function ripristina(){if(!confirm('Ripristinare i 11 prodotti originali?'))return;prodotti=JSON.parse(JSON.stringify(DEFAULT));qty={};prodotti.forEach(p=>qty[p.id]=0);salva();render();}
+render();
+</script>
+</body>
+</html>
+Su GitHub fai così:
+Carica questo file come index.html
+Carica la foto come sfondo.jpg (nella stessa cartella, senza cartelle dentro)
+Settings → Pages → Branch: main → Save
+
+Il link sarà:
+https://TUO-NOME-UTENTE.github.io/barberwolf/
+
+Mandami il tuo nome utente GitHub quando lo hai fatto, così ti controllo se il link funziona.
